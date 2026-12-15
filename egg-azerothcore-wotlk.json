@@ -280,7 +280,7 @@
         },
         {
             "name": "Allocateur jemalloc",
-            "description": "1 = charge jemalloc (LD_PRELOAD) dans le worldserver : moins de fragmentation mémoire et de micro-freezes sur les longues sessions.",
+            "description": "1 = binaires compilés avec jemalloc (intégré à AzerothCore) : moins de fragmentation mémoire et de micro-freezes sur les longues sessions. 0 = allocateur glibc. Pris en compte à la réinstallation.",
             "env_variable": "USE_JEMALLOC",
             "default_value": "1",
             "user_viewable": true,

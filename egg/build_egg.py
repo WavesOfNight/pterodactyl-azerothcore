@@ -105,8 +105,8 @@ VARIABLES = [
         "auto = télécharge les données officielles dbc/maps/vmaps/mmaps (~1,5 Go) adaptées au core. Sinon URL directe "
         "d'une archive .zip / .7z / .tar.*, ou none pour déposer vous-même le dossier data/."),
     var("Allocateur jemalloc", "USE_JEMALLOC", "1", "required|boolean",
-        "1 = charge jemalloc (LD_PRELOAD) dans le worldserver : moins de fragmentation mémoire et de micro-freezes "
-        "sur les longues sessions."),
+        "1 = binaires compilés avec jemalloc (intégré à AzerothCore) : moins de fragmentation mémoire et de "
+        "micro-freezes sur les longues sessions. 0 = allocateur glibc. Pris en compte à la réinstallation."),
     var("Optimisations automatiques", "AUTO_TUNE", "1", "required|boolean",
         "1 = ajuste à chaque démarrage MapUpdate.Threads (selon les vCPU alloués), le réseau (TcpNodelay, tampons), "
         "la visibilité et les threads SQL. 0 = vos réglages manuels de worldserver.conf sont conservés."),

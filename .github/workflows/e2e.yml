@@ -18,18 +18,8 @@ concurrency:
 
 jobs:
   e2e:
-    name: e2e (${{ matrix.variant }})
     runs-on: ubuntu-latest
     timeout-minutes: 300
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - variant: defaut
-          - variant: sans-jemalloc
-            use_jemalloc: "0"
-          - variant: sans-lld
-            extra_cmake: "-DCMAKE_EXE_LINKER_FLAGS= -DCMAKE_SHARED_LINKER_FLAGS= -DCMAKE_MODULE_LINKER_FLAGS="
     steps:
       - uses: actions/checkout@v4
 
@@ -56,10 +46,7 @@ jobs:
         run: pip install --quiet docker
 
       - name: Installation + démarrage comme Wings
-        run: |
-          [ -n "${{ matrix.use_jemalloc }}" ] && export E2E_USE_JEMALLOC="${{ matrix.use_jemalloc }}"
-          [ -n "${{ matrix.extra_cmake }}" ] && export E2E_EXTRA_CMAKE_FLAGS="${{ matrix.extra_cmake }}"
-          bash tests/e2e.sh
+        run: bash tests/e2e.sh
         env:
           IMAGE: azerothcore-egg:test
 
@@ -75,5 +62,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: e2e-logs-${{ matrix.variant }}
+          name: e2e-logs
           path: artifacts

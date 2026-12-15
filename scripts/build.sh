@@ -191,6 +191,7 @@ build_cmake_args() {
         -DWITH_WARNINGS=0
         -DWITH_COREDEBUG=0
         -DBUILD_TESTING=0
+        -DNOJEM=$(is_true "$USE_JEMALLOC" && echo 0 || echo 1)
         -DUSE_COREPCH=1
         -DUSE_SCRIPTPCH=1
         -DBoost_USE_STATIC_LIBS=ON
@@ -300,6 +301,7 @@ write_build_info() {
         echo "core_commit=$(git -C "$AC_SRC" rev-parse HEAD 2> /dev/null)"
         echo "build_type=$BUILD_TYPE"
         echo "cpu_target=$CPU_TARGET"
+        echo "jemalloc=$(is_true "$USE_JEMALLOC" && echo 1 || echo 0)"
         echo "modules=$(tr '\n' ' ' < "$AC_STATE/modules.managed" 2> /dev/null)"
     } > "$AC_STATE/build.info"
 }

@@ -7,7 +7,7 @@
 #  et exécutés avec exactement les mêmes bibliothèques (aucun souci d'ABI).
 #
 #  Contenu : Clang 18 + LLD + Ninja + CMake, Boost (statique), OpenSSL 3,
-#            client et serveur MySQL 8 (base embarquée), jemalloc, Python 3,
+#            client et serveur MySQL 8 (base embarquée), Python 3,
 #            tini, outils d'archives (zip/7z/tar).
 # =============================================================================
 FROM ubuntu:24.04
@@ -16,7 +16,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 ARG EGG_VERSION=dev
 
 LABEL org.opencontainers.image.title="pterodactyl-azerothcore" \
-      org.opencontainers.image.description="AzerothCore WotLK 3.3.5a pour Pterodactyl : Clang/Ninja, MySQL 8 embarqué, jemalloc" \
+      org.opencontainers.image.description="AzerothCore WotLK 3.3.5a pour Pterodactyl : Clang/Ninja, MySQL 8 embarqué" \
       org.opencontainers.image.licenses="MIT"
 
 RUN apt-get update \
@@ -28,7 +28,6 @@ RUN apt-get update \
       libboost-filesystem-dev libboost-program-options-dev libboost-iostreams-dev \
       libboost-regex-dev libboost-thread-dev libboost-system-dev \
       default-libmysqlclient-dev default-mysql-client default-mysql-server-core \
-      libjemalloc2 \
  && rm -rf /var/lib/apt/lists/* /var/lib/mysql /var/log/mysql \
  && useradd -m -d /home/container -s /bin/bash container \
  && mysqld --version && mysql --version && clang --version | head -n1

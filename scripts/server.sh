@@ -349,7 +349,6 @@ compute_tuning() {
     [ "$CPUS" -le 1 ] && NET_THREADS=1
     CHAR_WORKERS=2
     [ "$CPUS" -ge 4 ] && CHAR_WORKERS=4
-    JE_ARENAS=$((CPUS * 4))
     case "${PERF_PROFILE,,}" in
         blizzlike)        VIS_CONT=100; VIS_INST=170; VIS_BG=250 ;;
         performance|perf) VIS_CONT=75;  VIS_INST=110; VIS_BG=150 ;;
@@ -361,14 +360,6 @@ compute_tuning() {
         rppvp|rp-pvp|8)   GAME_TYPE=8 ;;
         *)                GAME_TYPE=0 ;;
     esac
-}
-
-find_jemalloc() {
-    local p
-    for p in /usr/lib/x86_64-linux-gnu/libjemalloc.so.2 /usr/lib/aarch64-linux-gnu/libjemalloc.so.2 /usr/lib/libjemalloc.so.2; do
-        [ -f "$p" ] && { echo "$p"; return; }
-    done
-    ldconfig -p 2> /dev/null | awk '/libjemalloc\.so\.2/ {print $NF; exit}'
 }
 
 apply_configuration() {
@@ -500,6 +491,18 @@ UPDATE realmlist SET name = '$name', address = '$addr', localAddress = '$laddr',
 # =============================================================================
 #  Compte MJ automatique
 # =============================================================================
+# SQL du compte (idempotent) : jusqu'à 3 essais, le worldserver écrit aussi dans
+# la base auth juste après son démarrage (risque de deadlock InnoDB 1213).
+apply_account_sql() {  # <create|update> <utilisateur> <mot de passe>
+    local try
+    for try in 1 2 3; do
+        python3 "$SERVER_DIR/scripts/create_account.py" --username "$2" --password "$3" --gmlevel 3 --mode "$1" \
+            | mysql_q "$AUTH_INFO" 2> "$AC_TMP/admin.err" && return 0
+        sleep 3
+    done
+    return 1
+}
+
 ensure_admin_account() {
     local user="${ADMIN_USERNAME:-}" pass="${ADMIN_PASSWORD:-}" generated=0 fp exists uq
     ADMIN_SHOW_PASS=""
@@ -522,8 +525,7 @@ ensure_admin_account() {
     fp=$(printf '%s:%s' "${user^^}" "${pass^^}" | sha256sum | cut -c1-32)
     exists=$(db_scalar "$AUTH_INFO" "SELECT COUNT(*) FROM account WHERE username = '$uq'")
     if [ "${exists:-0}" = "0" ]; then
-        if python3 "$SERVER_DIR/scripts/create_account.py" --username "$user" --password "$pass" --gmlevel 3 --mode create \
-            | mysql_q "$AUTH_INFO" 2> "$AC_TMP/admin.err"; then
+        if apply_account_sql create "$user" "$pass"; then
             echo "$fp" > "$AC_STATE/admin.fp"
             ok "Compte MJ créé automatiquement : ${user^^} (niveau 3, tous royaumes)"
             ADMIN_SHOW_PASS="$pass"
@@ -531,8 +533,7 @@ ensure_admin_account() {
             warn "Création du compte MJ impossible : $(head -c 300 "$AC_TMP/admin.err")"
         fi
     elif [ -n "${ADMIN_PASSWORD:-}" ] && [ "$(cat "$AC_STATE/admin.fp" 2> /dev/null)" != "$fp" ]; then
-        if python3 "$SERVER_DIR/scripts/create_account.py" --username "$user" --password "$pass" --gmlevel 3 --mode update \
-            | mysql_q "$AUTH_INFO" 2> "$AC_TMP/admin.err"; then
+        if apply_account_sql update "$user" "$pass"; then
             echo "$fp" > "$AC_STATE/admin.fp"
             ok "Mot de passe du compte MJ ${user^^} mis à jour depuis ADMIN_PASSWORD"
         fi
@@ -667,7 +668,7 @@ start_ready_watcher() {
             date -u > "$AC_STATE/db_ready"
             ok "Bases de données initialisées avec succès."
         fi
-        sleep 2 & wait $!
+        sleep 5 & wait $!
         ensure_admin_account
         print_ready_banner
     ) &
@@ -678,12 +679,9 @@ start_ready_watcher() {
 #  worldserver (premier plan : stdin = console Pterodactyl)
 # =============================================================================
 launch_worldserver() {
-    local env_args=("LD_LIBRARY_PATH=$AC_LIB")
-    if is_true "$USE_JEMALLOC" && [ -n "$JEMALLOC_LIB" ]; then
-        env_args+=("LD_PRELOAD=$JEMALLOC_LIB"
-                   "MALLOC_CONF=background_thread:true,dirty_decay_ms:10000,muzzy_decay_ms:30000,narenas:$JE_ARENAS")
-    fi
-    env "${env_args[@]}" "$AC_BIN/worldserver" -c "$AC_ETC/worldserver.conf" 0<&0 &
+    # jemalloc est lié directement dans les binaires AzerothCore (deps/jemalloc) :
+    # surtout pas de LD_PRELOAD d'un second jemalloc (deux allocateurs = SIGSEGV).
+    env LD_LIBRARY_PATH="$AC_LIB" "$AC_BIN/worldserver" -c "$AC_ETC/worldserver.conf" 0<&0 &
     WS_PID=$!
 }
 
@@ -796,7 +794,6 @@ main() {
 
     compute_tuning
     resolve_db_settings
-    JEMALLOC_LIB=$(find_jemalloc)
     print_banner
     check_ports
 
@@ -836,8 +833,10 @@ main() {
         update_realmlist && REALM_UPDATED=1
     fi
     log "Configuration injectée dans server/etc/authserver.conf et worldserver.conf"
-    if is_true "$USE_JEMALLOC"; then
-        if [ -n "$JEMALLOC_LIB" ]; then log "Allocateur mémoire : jemalloc ($JEMALLOC_LIB)"; else warn "jemalloc introuvable : allocateur système"; fi
+    if grep -q '^jemalloc=0' "$AC_STATE/build.info" 2> /dev/null; then
+        log "Allocateur mémoire : glibc (compilé avec USE_JEMALLOC=0)"
+    else
+        log "Allocateur mémoire : jemalloc (intégré aux binaires AzerothCore)"
     fi
 
     # 5-6. Lancement -----------------------------------------------------------

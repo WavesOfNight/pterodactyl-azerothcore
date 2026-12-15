@@ -15,7 +15,7 @@ le compte MJ sont créés automatiquement.
 | 🗄️ **Base de données** | MySQL 8 **embarqué** dans le conteneur (zéro config) ou MySQL externe |
 | 📦 **Données client** | dbc / maps / vmaps / mmaps téléchargées automatiquement (version adaptée au core) |
 | 👑 **Compte MJ** | Créé au premier démarrage (niveau 3), identifiants affichés dans la console |
-| ⚡ **Anti-lag** | `MapUpdate.Threads` selon les vCPU réellement alloués, TcpNodelay, tampons réseau, visibilité, threads SQL, **jemalloc** |
+| ⚡ **Anti-lag** | `MapUpdate.Threads` selon les vCPU réellement alloués, TcpNodelay, tampons réseau, visibilité, threads SQL, **jemalloc** (intégré à AzerothCore) |
 | 🔁 **Multi-processus** | `authserver` en arrière-plan (relance auto) + `worldserver` au premier plan (console interactive) |
 | 🛡️ **Arrêt propre** | Bouton Stop = `server shutdown 1` → sauvegarde des joueurs → authserver → MySQL. Aucun rollback |
 | 💾 **Sauvegardes** | Dump SQL `auth` + `characters` à chaque démarrage dans `backups/` |
@@ -107,7 +107,7 @@ server restart 60                        # redémarrage du worldserver dans 60 s
 | `EXTRA_CMAKE_FLAGS` | *(vide)* | Options CMake supplémentaires |
 | `AUTO_UPDATE` | `0` | `1` = mise à jour + recompilation incrémentale à chaque démarrage |
 | `DATA_URL` | `auto` | Données client : `auto`, URL `.zip/.7z/.tar.*`, ou `none` |
-| `USE_JEMALLOC` | `1` | jemalloc via `LD_PRELOAD` dans le worldserver |
+| `USE_JEMALLOC` | `1` | Compile avec jemalloc (intégré à AzerothCore). `0` = allocateur glibc (après réinstallation) |
 | `AUTO_TUNE` | `1` | Optimisations auto à chaque démarrage (`0` = réglages manuels conservés) |
 | `PERF_PROFILE` | `balanced` | Visibilité : `blizzlike`, `balanced`, `performance` |
 | `WORLD_AUTO_RESTART` | `1` | Relance du worldserver après crash |

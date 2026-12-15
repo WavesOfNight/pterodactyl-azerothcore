@@ -82,6 +82,9 @@ fail() {
     exit 1
 }
 
+# Lit toute la sortie (pas de grep -q : avec pipefail, docker logs recevrait SIGPIPE)
+console_has() { docker logs "$NAME" 2>&1 | grep -cF "$1" > /dev/null; }
+
 wait_log_count() {  # <texte> <nombre> <timeout s>
     local start
     start=$(date +%s)
@@ -101,7 +104,7 @@ stop_server() {
     code=$(timeout 600 docker wait "$NAME") || fail "le serveur ne s'est pas arrêté après la commande d'arrêt"
     [ "$code" = "0" ] || fail "code de sortie $code après l'arrêt"
     docker logs "$NAME" 2>&1 | tail -n 15
-    docker logs "$NAME" 2>&1 | grep -qF "MySQL arrêté" || fail "MySQL n'a pas été arrêté proprement"
+    console_has "MySQL arrêté" || fail "MySQL n'a pas été arrêté proprement"
     sudo grep -q "Shutdown complete" "$SERVER/logs/mysql-error.log" || fail "mysqld n'a pas terminé proprement"
     echo "OK : arrêt propre (code 0)"
 }
@@ -186,7 +189,7 @@ docker start "$NAME" > /dev/null
 wait_log_count "(worldserver-daemon) ready" 2 1200
 wait_log_count "Serveur AzerothCore prêt" 2 300
 [ "$(docker logs "$NAME" 2>&1 | grep -c "auto populating" || true)" -le 3 ] || fail "les bases ont été réimportées"
-docker logs "$NAME" 2>&1 | grep -qF "Sauvegarde SQL" || fail "aucune sauvegarde SQL au 2e démarrage"
+console_has "Sauvegarde SQL" || fail "aucune sauvegarde SQL au 2e démarrage"
 python3 tests/auth_check.py --user admin --password Test1234 --expect "127.0.0.1:8085" || fail "connexion après redémarrage"
 stop_server
 echo "::endgroup::"
