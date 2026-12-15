@@ -406,6 +406,13 @@ apply_configuration() {
         fi
     done
 
+    # Réglages exigés par certains modules
+    if module_enabled mod-individual-progression; then
+        set_conf "$WS" EnablePlayerSettings 1        # progression sauvegardée par personnage
+        set_conf "$WS" DBC.EnforceItemAttributes 0   # stats d'objets Vanilla/TBC du module
+        log "mod-individual-progression : EnablePlayerSettings=1, DBC.EnforceItemAttributes=0"
+    fi
+
     # --- Optimisations anti-lag (AUTO_TUNE=1) -------------------------------
     is_true "$AUTO_TUNE" || { log "AUTO_TUNE=0 : réglages de performance laissés tels quels"; return 0; }
     # CPU / threads

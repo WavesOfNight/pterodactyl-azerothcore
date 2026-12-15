@@ -85,7 +85,8 @@ VARIABLES = [
         "Branche ou tag du core (master par défaut)."),
     var("Modules", "MODULES_LIST", "", "nullable|string|max:2048",
         "Modules à compiler, séparés par des espaces. Ex : mod-autobalance mod-eluna mod-transmog mod-ah-bot "
-        "mod-solo-lfg. Un nom seul = github.com/azerothcore/<nom> ; aussi utilisateur/depot ou URL complète, suffixe "
+        "mod-solo-lfg mod-individual-progression. Un nom seul = github.com/azerothcore/<nom> (auteur connu pour "
+        "mod-individual-progression, mod-reagent-bank, ...) ; aussi auteur/depot ou URL complète, suffixe "
         "#branche possible. Réinstallez le serveur après modification (le SQL des modules est importé tout seul)."),
     var("Type de compilation", "BUILD_TYPE", "Release", "required|string|in:Release,RelWithDebInfo,Debug",
         "Release = performances maximales (-O3, binaires allégés). RelWithDebInfo = symboles de débogage pour "

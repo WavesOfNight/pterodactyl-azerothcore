@@ -173,7 +173,8 @@ Renseigne `MODULES_LIST` puis clique sur **Réinstaller** (Paramètres → Réin
 ```
 mod-autobalance mod-eluna mod-transmog mod-ah-bot mod-solo-lfg mod-npc-buffer
 ```
-- un nom seul = `https://github.com/azerothcore/<nom>`
+- un nom seul = `https://github.com/azerothcore/<nom>` ; quelques modules connus hébergés ailleurs sont trouvés tout seuls
+  (`mod-individual-progression`, `mod-reagent-bank`, `mod-challenge-modes` → ZhengPeiRu21, `mod-junk-to-gold` → noisiver)
 - `utilisateur/depot` = `https://github.com/utilisateur/depot`
 - URL complète acceptée, suffixe `#branche` possible (`mod-eluna#master`)
 

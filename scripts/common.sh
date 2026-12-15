@@ -172,10 +172,25 @@ get_conf() {
 #  Modules : MODULES_LIST -> lignes "<nom> <url> <branche|->"
 #   Formats acceptés (séparés par espaces ou virgules) :
 #     mod-autobalance                     -> github.com/azerothcore/mod-autobalance
+#     mod-individual-progression          -> auteur connu (voir module_owner)
 #     utilisateur/mod-truc                -> github.com/utilisateur/mod-truc
 #     https://github.com/x/mod-y.git      -> URL complète
 #     <n'importe lequel>#branche          -> branche/tag précis
 # ----------------------------------------------------------------------------
+# Modules connus hébergés hors du compte github.com/azerothcore (nom court -> auteur)
+module_owner() {
+    case "${1,,}" in
+        mod-individual-progression | mod-reagent-bank | mod-challenge-modes) echo "ZhengPeiRu21" ;;
+        mod-junk-to-gold) echo "noisiver" ;;
+        *) echo "azerothcore" ;;
+    esac
+}
+
+# Module présent dans la dernière compilation / synchronisation
+module_enabled() {
+    grep -qixF "$1" "$AC_STATE/modules.managed" 2> /dev/null
+}
+
 parse_modules() {
     local raw="${MODULES_LIST:-}" entry url branch name
     raw="${raw//,/ }"
@@ -192,7 +207,7 @@ parse_modules() {
         case "$entry" in
             http://*|https://*|git@*|ssh://*|git://*) url="$entry" ;;
             */*) url="https://github.com/${entry%.git}.git" ;;
-            *)   url="https://github.com/azerothcore/${entry%.git}.git" ;;
+            *)   url="https://github.com/$(module_owner "${entry%.git}")/${entry%.git}.git" ;;
         esac
         name="${url%/}"
         name="${name##*/}"

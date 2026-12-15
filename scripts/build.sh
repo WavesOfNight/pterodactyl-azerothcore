@@ -115,8 +115,18 @@ sync_modules() {
         if [ ! -d "$dir/.git" ]; then
             rm -rf "$dir"
             log "Module $name : clonage de $url${branch:+ (#$branch)}..."
+            if ! git ls-remote -q "$url" HEAD > /dev/null 2>&1; then
+                err "Module « $name » introuvable : $url n'existe pas, est privé, ou GitHub est inaccessible."
+                case "$url" in
+                    https://github.com/azerothcore/*)
+                        err "Ce module n'est pas sur le compte GitHub « azerothcore » : indiquez son auteur dans MODULES_LIST,"
+                        err "par exemple  auteur/$name  ou  https://github.com/auteur/$name" ;;
+                esac
+                err "Corrigez MODULES_LIST (onglet Startup du serveur sur le panel) puis redémarrez le serveur."
+                return 1
+            fi
             if ! git clone -q --depth 1 ${branch:+--branch "$branch"} "$url" "$dir"; then
-                err "Impossible de cloner le module $url"
+                err "Impossible de cloner le module $url${branch:+ (la branche « $branch » existe-t-elle ?)}"
                 return 1
             fi
             CHANGED=1
@@ -310,8 +320,8 @@ write_build_info() {
 main() {
     section "Sources AzerothCore"
     ensure_build_tools || return 1
-    sync_core || return 1
-    sync_modules || return 1
+    sync_core || return 2
+    sync_modules || return 2
     build_cmake_args
 
     local hash

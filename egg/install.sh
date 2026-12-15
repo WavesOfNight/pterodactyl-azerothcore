@@ -49,7 +49,13 @@ fi
 chmod +x start.sh scripts/*.sh scripts/*.py
 
 # Sources + modules + compilation + installation dans server/
-if ! bash scripts/build.sh --update; then
+build_rc=0
+bash scripts/build.sh --update || build_rc=$?
+if [ "$build_rc" = "2" ]; then
+    echo "ERREUR : récupération des sources impossible (voir le message ci-dessus)."
+    echo "Après correction, redémarrez simplement le serveur : la compilation se fera au démarrage."
+    exit 1
+elif [ "$build_rc" != "0" ]; then
     echo "ERREUR : la compilation a échoué (voir ci-dessus et logs/cmake-*.log)."
     echo "Astuce : allouez plus de RAM (4 Go minimum) puis réinstallez."
     exit 1

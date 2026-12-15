@@ -49,6 +49,7 @@ jobs:
         run: bash tests/e2e.sh
         env:
           IMAGE: azerothcore-egg:test
+          MODULES: mod-eluna mod-autobalance mod-transmog mod-individual-progression
 
       - name: Récupérer les journaux
         if: always()

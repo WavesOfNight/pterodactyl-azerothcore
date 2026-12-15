@@ -179,6 +179,15 @@ echo "::notice title=Premier démarrage::prêt en $(( ($(date +%s) - T0) / 60 ))
 python3 tests/auth_check.py --user admin --password Test1234 --expect "CI Realm" --expect "127.0.0.1:8085" \
     || fail "connexion SRP6 / liste des royaumes"
 
+# Modules : sources présentes et réglages exigés appliqués
+for m in ${MODULES:-mod-autobalance}; do
+    sudo test -d "$SERVER/azerothcore/modules/$m/.git" || fail "module $m absent des sources"
+done
+if [[ " ${MODULES:-} " == *" mod-individual-progression "* ]]; then
+    sudo grep -qE "^EnablePlayerSettings = 1$" "$SERVER/server/etc/worldserver.conf" || fail "EnablePlayerSettings non activé"
+    sudo grep -qE "^DBC.EnforceItemAttributes = 0$" "$SERVER/server/etc/worldserver.conf" || fail "DBC.EnforceItemAttributes non désactivé"
+fi
+
 echo "::group::Arrêt propre"
 stop_server
 echo "::endgroup::"
