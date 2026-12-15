@@ -84,7 +84,7 @@ VARIABLES = [
     var("Branche du core", "CORE_BRANCH", "master", "required|string|max:100",
         "Branche ou tag du core (master par défaut)."),
     var("Modules", "MODULES_LIST", "", "nullable|string|max:2048",
-        "Modules à compiler, séparés par des espaces. Ex : mod-autobalance mod-eluna mod-transmog mod-ah-bot "
+        "Modules à compiler, séparés par des espaces. Ex : mod-autobalance mod-ale (Lua, ex-Eluna) mod-transmog mod-ah-bot "
         "mod-solo-lfg mod-individual-progression. Un nom seul = github.com/azerothcore/<nom> (auteur connu pour "
         "mod-individual-progression, mod-reagent-bank, ...) ; aussi auteur/depot ou URL complète, suffixe "
         "#branche possible. Réinstallez le serveur après modification (le SQL des modules est importé tout seul)."),

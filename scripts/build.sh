@@ -112,6 +112,11 @@ sync_modules() {
         [ "$branch" = "-" ] && branch=""
         wanted+=("$name")
         dir="$AC_SRC/modules/$name"
+        if [ "$name" = "mod-ale" ] && [ -d "$AC_SRC/modules/mod-eluna" ]; then
+            warn "mod-eluna s'appelle maintenant mod-ale : remplacement de l'ancien dossier modules/mod-eluna"
+            rm -rf "${AC_SRC:?}/modules/mod-eluna"
+            CHANGED=1
+        fi
         if [ ! -d "$dir/.git" ]; then
             rm -rf "$dir"
             log "Module $name : clonage de $url${branch:+ (#$branch)}..."

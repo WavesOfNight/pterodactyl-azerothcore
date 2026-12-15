@@ -12,7 +12,7 @@ le compte MJ sont créés automatiquement.
 | | |
 |---|---|
 | 🛠️ **Compilation** | Clang 18 + Ninja + LLD, `Release` (-O3), Boost statique, en-têtes précompilés, jobs calculés selon les vCPU/RAM |
-| 🧩 **Modules** | Liste libre (`mod-eluna mod-autobalance ...`), clonés, compilés et SQL importé automatiquement |
+| 🧩 **Modules** | Liste libre (`mod-ale mod-autobalance ...`), clonés, compilés et SQL importé automatiquement |
 | 🗄️ **Base de données** | MySQL 8 **embarqué** dans le conteneur (zéro config) ou MySQL externe |
 | 📦 **Données client** | dbc / maps / vmaps / mmaps téléchargées automatiquement (version adaptée au core) |
 | 👑 **Compte MJ** | Créé au premier démarrage (niveau 3), identifiants affichés dans la console |
@@ -171,15 +171,16 @@ server restart 60                        # redémarrage du worldserver dans 60 s
 
 Renseigne `MODULES_LIST` puis clique sur **Réinstaller** (Paramètres → Réinstaller le serveur) :
 ```
-mod-autobalance mod-eluna mod-transmog mod-ah-bot mod-solo-lfg mod-npc-buffer
+mod-autobalance mod-ale mod-transmog mod-ah-bot mod-solo-lfg mod-npc-buffer
 ```
 - un nom seul = `https://github.com/azerothcore/<nom>` ; quelques modules connus hébergés ailleurs sont trouvés tout seuls
   (`mod-individual-progression`, `mod-reagent-bank`, `mod-challenge-modes` → ZhengPeiRu21, `mod-junk-to-gold` → noisiver)
 - `utilisateur/depot` = `https://github.com/utilisateur/depot`
-- URL complète acceptée, suffixe `#branche` possible (`mod-eluna#master`)
+- URL complète acceptée, suffixe `#branche` possible (`mod-autobalance#master`)
+- `mod-eluna` a été renommé `mod-ale` (moteur Lua) : les deux noms marchent, le dossier est nommé `mod-ale`
 
 Le SQL des modules (`data/sql/db-*`) est importé automatiquement au démarrage, les fichiers `.conf` des modules
-sont créés dans `server/etc/modules/`. Avec **mod-eluna**, place tes scripts Lua dans `lua_scripts/`.
+sont créés dans `server/etc/modules/`. Avec **mod-ale** (ex-Eluna), place tes scripts Lua dans `lua_scripts/`.
 
 **Playerbots** : `CORE_REPO=https://github.com/mod-playerbots/azerothcore-wotlk.git`, `CORE_BRANCH=Playerbot`,
 `MODULES_LIST=mod-playerbots/mod-playerbots`.
@@ -225,7 +226,7 @@ du panel (un utilisateur différent par base), mets dans chaque variable de base
 ├── mysql/                MySQL embarqué
 ├── logs/                 Server.log, Errors.log, DBErrors.log, Auth.log, mysql-error.log ...
 ├── backups/              dumps SQL
-└── lua_scripts/          scripts Eluna
+└── lua_scripts/          scripts Lua (mod-ale / Eluna)
 ```
 
 Les clés suivantes sont réécrites à chaque démarrage (variables du panel) : connexions aux bases, ports, `BindIP`,

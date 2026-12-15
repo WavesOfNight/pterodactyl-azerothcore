@@ -396,14 +396,18 @@ apply_configuration() {
     set_conf "$WS" Console.Enable 1
     set_conf "$WS" GameType "$GAME_TYPE"
 
-    # Eluna : chemin absolu des scripts Lua
-    local f
+    # ALE / Eluna (Lua) : chemin absolu des scripts Lua + extensions fournies avec le module
+    local f key
     for f in "$AC_ETC"/modules/*.conf; do
         [ -f "$f" ] || continue
-        if grep -qE '^[[:space:]]*Eluna\.ScriptPath[[:space:]]*=' "$f"; then
+        for key in ALE.ScriptPath Eluna.ScriptPath; do
+            grep -qE "^[[:space:]]*${key//./\\.}[[:space:]]*=" "$f" || continue
             mkdir -p "$SERVER_DIR/lua_scripts"
-            set_conf "$f" Eluna.ScriptPath "\"$SERVER_DIR/lua_scripts\""
-        fi
+            set_conf "$f" "$key" "\"$SERVER_DIR/lua_scripts\""
+            if [ -d "$AC_BIN/lua_scripts/extensions" ] && [ ! -e "$SERVER_DIR/lua_scripts/extensions" ]; then
+                cp -r "$AC_BIN/lua_scripts/extensions" "$SERVER_DIR/lua_scripts/extensions" 2> /dev/null || true
+            fi
+        done
     done
 
     # Réglages exigés par certains modules

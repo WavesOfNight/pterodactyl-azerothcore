@@ -181,8 +181,13 @@ python3 tests/auth_check.py --user admin --password Test1234 --expect "CI Realm"
 
 # Modules : sources présentes et réglages exigés appliqués
 for m in ${MODULES:-mod-autobalance}; do
+    [ "$m" = "mod-eluna" ] && m="mod-ale"   # renommé : le dossier doit s'appeler mod-ale
     sudo test -d "$SERVER/azerothcore/modules/$m/.git" || fail "module $m absent des sources"
 done
+if [[ " ${MODULES:-} " == *" mod-eluna "* ]]; then
+    sudo grep -q '^ALE.ScriptPath = "/home/container/lua_scripts"' "$SERVER/server/etc/modules/mod_ale.conf" \
+        || fail "ALE.ScriptPath non configuré"
+fi
 if [[ " ${MODULES:-} " == *" mod-individual-progression "* ]]; then
     sudo grep -qE "^EnablePlayerSettings = 1$" "$SERVER/server/etc/worldserver.conf" || fail "EnablePlayerSettings non activé"
     sudo grep -qE "^DBC.EnforceItemAttributes = 0$" "$SERVER/server/etc/worldserver.conf" || fail "DBC.EnforceItemAttributes non désactivé"

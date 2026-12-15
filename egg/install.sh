@@ -57,7 +57,8 @@ if [ "$build_rc" = "2" ]; then
     exit 1
 elif [ "$build_rc" != "0" ]; then
     echo "ERREUR : la compilation a échoué (voir ci-dessus et logs/cmake-*.log)."
-    echo "Astuce : allouez plus de RAM (4 Go minimum) puis réinstallez."
+    echo "Si l'erreur mentionne « Killed » ou « signal 9 » : allouez plus de RAM (4 Go minimum) puis réinstallez."
+    echo "Si elle vient d'un module (chemin modules/...) : retirez-le de MODULES_LIST ou signalez-le à son auteur."
     exit 1
 fi
 

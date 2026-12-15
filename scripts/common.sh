@@ -186,6 +186,15 @@ module_owner() {
     esac
 }
 
+# Modules renommés : ancien nom -> nom actuel. mod-eluna est devenu mod-ale, et AzerothCore
+# ne configure Lua que si le dossier du module s'appelle « mod-ale ».
+module_alias() {
+    case "${1,,}" in
+        mod-eluna | eluna | mod-ale | ale) echo "mod-ale" ;;
+        *) echo "$1" ;;
+    esac
+}
+
 # Module présent dans la dernière compilation / synchronisation
 module_enabled() {
     grep -qixF "$1" "$AC_STATE/modules.managed" 2> /dev/null
@@ -207,12 +216,14 @@ parse_modules() {
         case "$entry" in
             http://*|https://*|git@*|ssh://*|git://*) url="$entry" ;;
             */*) url="https://github.com/${entry%.git}.git" ;;
-            *)   url="https://github.com/$(module_owner "${entry%.git}")/${entry%.git}.git" ;;
+            *)   entry=$(module_alias "${entry%.git}")
+                 url="https://github.com/$(module_owner "$entry")/$entry.git" ;;
         esac
         name="${url%/}"
         name="${name##*/}"
         name="${name##*:}"
         name="${name%.git}"
+        [ "${name,,}" = "mod-eluna" ] && name="mod-ale"
         printf '%s %s %s\n' "$name" "$url" "$branch"
     done
     set +f
