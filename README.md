@@ -3,6 +3,7 @@
 [![Image Docker](https://github.com/WavesOfNight/pterodactyl-azerothcore/actions/workflows/docker.yml/badge.svg)](https://github.com/WavesOfNight/pterodactyl-azerothcore/actions/workflows/docker.yml)
 [![Test E2E](https://github.com/WavesOfNight/pterodactyl-azerothcore/actions/workflows/e2e.yml/badge.svg)](https://github.com/WavesOfNight/pterodactyl-azerothcore/actions/workflows/e2e.yml)
 [![CI](https://github.com/WavesOfNight/pterodactyl-azerothcore/actions/workflows/ci.yml/badge.svg)](https://github.com/WavesOfNight/pterodactyl-azerothcore/actions/workflows/ci.yml)
+[![Script panel](https://github.com/WavesOfNight/pterodactyl-azerothcore/actions/workflows/panel.yml/badge.svg)](https://github.com/WavesOfNight/pterodactyl-azerothcore/actions/workflows/panel.yml)
 
 Un serveur **World of Warcraft 3.3.5a (AzerothCore)** prêt à jouer dans Pterodactyl, sans rien configurer :
 tu importes l'egg, tu crées le serveur, tu cliques sur **Start**. Le SQL, les fichiers, les données client et
@@ -23,7 +24,43 @@ le compte MJ sont créés automatiquement.
 
 ---
 
-## 🚀 Installation en 5 minutes
+## ⚡ Installation en une commande (sur le VPS du panel)
+
+Connecte-toi en SSH au VPS où est installé ton panel Pterodactyl, passe en root, puis lance :
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/WavesOfNight/pterodactyl-azerothcore/main/tools/setup-pterodactyl.sh)
+```
+
+Le script pose quelques questions (Entrée = valeur par défaut) puis :
+
+1. crée le nest **AzerothCore** et importe l'egg (ou le **met à jour** s'il existe déjà) ;
+2. utilise ton node, ou **crée un node pour ce VPS** (+ location) s'il n'y en a pas ;
+3. ajoute les ports **3724** et **8085** au node ;
+4. si le node est ce VPS : installe Docker + Wings si besoin, écrit `/etc/pterodactyl/config.yml`, démarre Wings
+   et ouvre les ports dans UFW ;
+5. crée le serveur AzerothCore (RAM, disque, royaume, compte MJ) : il s'installe et **démarre tout seul**.
+
+Il utilise les services officiels du panel (mêmes validations que l'interface web) et peut être relancé sans risque.
+Mode sans questions : préfixe la commande par des variables, par exemple
+`AC_YES=1 AC_GM_PASS=MonMotDePasse AC_REALM_NAME="Mon Serveur" bash <(curl -fsSL ...)`.
+
+| Variable | Rôle |
+|---|---|
+| `AC_YES=1` | Accepte toutes les valeurs par défaut |
+| `AC_PANEL_DIR` | Dossier du panel (détecté automatiquement, ex. `/var/www/pterodactyl`) |
+| `AC_NODE_ID` | Node à utiliser (sinon : le seul node existant, ou création) |
+| `AC_NODE_FQDN` / `AC_NODE_SCHEME` | Adresse et `https`/`http` d'un nouveau node |
+| `AC_ALLOC_IP` | IP des ports 3724/8085 (`0.0.0.0` = toutes les IP du VPS) |
+| `AC_WINGS` | `auto` (défaut), `skip` (ne pas toucher à Wings), `config` (écrire seulement config.yml) |
+| `AC_CREATE_SERVER=0` | Ne pas créer le serveur |
+| `AC_SERVER_NAME`, `AC_SERVER_MEMORY`, `AC_SERVER_CPU`, `AC_SERVER_DISK`, `AC_SERVER_OWNER` | Serveur créé |
+| `AC_REALM_NAME`, `AC_GM_USER`, `AC_GM_PASS`, `AC_MODULES` | Royaume, compte MJ, modules |
+
+> Panel en **HTTPS** : un nouveau node doit avoir un **nom de domaine avec certificat SSL** (le domaine du panel
+> convient s'ils sont sur la même machine), sinon le navigateur bloque la console des serveurs.
+
+## 🚀 Installation manuelle (5 minutes)
 
 ### 1. Importer l'egg
 1. Télécharge **[egg-azerothcore-wotlk.json](https://raw.githubusercontent.com/WavesOfNight/pterodactyl-azerothcore/main/egg-azerothcore-wotlk.json)**
@@ -215,7 +252,8 @@ Tout le reste de `worldserver.conf` (rates XP, drop, etc.) est à toi.
 docker/      Dockerfile de l'image (compilation + exécution) et entrypoint Pterodactyl
 scripts/     common.sh, build.sh, server.sh, create_account.py (copiés dans /opt/azerothcore-egg)
 egg/         install.sh (script d'installation de l'egg), start.sh, build_egg.py (génère le JSON)
-tests/       test E2E : simule Wings, connexion SRP6 réelle, arrêt propre
+tests/       test E2E : simule Wings, connexion SRP6 réelle, arrêt propre ; test du script sur un vrai panel
+tools/       setup-pterodactyl.sh : configuration du panel en une commande (nest, egg, node, ports, Wings, serveur)
 ```
 - `python3 egg/build_egg.py` régénère `egg-azerothcore-wotlk.json`.
 - L'image `ghcr.io/wavesofnight/pterodactyl-azerothcore:ubuntu-24.04` est construite par GitHub Actions (amd64 + arm64)

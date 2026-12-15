@@ -1,0 +1,86 @@
+name: Script panel (Pterodactyl réel)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/**"
+      - "egg-azerothcore-wotlk.json"
+      - "tests/panel_check.php"
+      - "tests/fake_wings.py"
+      - ".github/workflows/panel.yml"
+  schedule:
+    - cron: "0 6 * * 1"   # chaque lundi : vérifie la compatibilité avec la dernière version du panel
+  workflow_dispatch:
+
+jobs:
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PANEL: /var/www/pterodactyl
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: bcmath, curl, gd, intl, mbstring, mysql, xml, zip
+          tools: composer
+
+      - name: Base MySQL
+        run: |
+          sudo systemctl start mysql
+          mysql -uroot -proot -e "CREATE DATABASE panel; CREATE USER 'pterodactyl'@'127.0.0.1' IDENTIFIED BY 'secret'; GRANT ALL ON panel.* TO 'pterodactyl'@'127.0.0.1';"
+
+      - name: Installer le panel Pterodactyl (dernière version publiée)
+        run: |
+          sudo mkdir -p "$PANEL" && sudo chown "$USER" "$PANEL"
+          cd "$PANEL"
+          curl -fsSL https://github.com/pterodactyl/panel/releases/latest/download/panel.tar.gz | tar -xz
+          cp .env.example .env
+          sed -i -e 's#^APP_URL=.*#APP_URL=http://localhost#' -e 's#^DB_PASSWORD=.*#DB_PASSWORD=secret#' \
+                 -e 's#^QUEUE_CONNECTION=.*#QUEUE_CONNECTION=sync#' -e 's#^HASHIDS_SALT=.*#HASHIDS_SALT=ci-salt-1234567890#' .env
+          composer install --no-dev --optimize-autoloader --no-interaction --quiet
+          php artisan key:generate --force
+          php artisan migrate --seed --force > /dev/null
+          php artisan p:user:make --email=admin@example.com --username=admin --name-first=Admin --name-last=CI \
+            --password='Admin1234!' --admin=1
+          echo "::notice title=Panel::Pterodactyl $(grep -oP "'version' => '\K[^']+" config/app.php)"
+
+      - name: Faux Wings
+        run: nohup python3 tests/fake_wings.py 8080 > "$RUNNER_TEMP/wings.log" 2>&1 &
+
+      - name: Script - 1er passage (node, nest, egg, ports, config Wings, serveur)
+        run: |
+          sudo AC_YES=1 AC_EGG_FILE="$PWD/egg-azerothcore-wotlk.json" AC_PUBLIC_IP=203.0.113.10 \
+               AC_NODE_FQDN=127.0.0.1 AC_NODE_SCHEME=http AC_NODE_MEMORY=16384 AC_NODE_DISK=100000 \
+               AC_ALLOC_IP=127.0.0.1 AC_WINGS=config AC_WINGS_CONFIG="$RUNNER_TEMP/wings/config.yml" \
+               AC_REALM_NAME="CI Realm" AC_GM_PASS=Test1234 AC_SERVER_MEMORY=8192 \
+               bash tools/setup-pterodactyl.sh
+
+      - name: Vérifications
+        run: |
+          php tests/panel_check.php "$PANEL"
+          sudo grep -q "uuid:" "$RUNNER_TEMP/wings/config.yml"
+          sudo grep -qE "^remote: '?http://localhost" "$RUNNER_TEMP/wings/config.yml"
+          grep -q "POST /api/servers auth=bearer" "$RUNNER_TEMP/wings.log"
+          grep -q "GET /api/system auth=bearer" "$RUNNER_TEMP/wings.log"
+          # aucun fichier du panel ne doit appartenir à root (le script utilise le propriétaire du panel)
+          test -z "$(sudo find "$PANEL/storage" "$PANEL/bootstrap/cache" -user root -print -quit)"
+
+      - name: Script - 2e passage (mise à jour, rien ne doit être dupliqué)
+        run: |
+          sudo AC_YES=1 AC_EGG_FILE="$PWD/egg-azerothcore-wotlk.json" AC_ALLOC_IP=127.0.0.1 AC_WINGS=skip \
+               AC_GM_PASS=Test1234 bash tools/setup-pterodactyl.sh | tee "$RUNNER_TEMP/second.log"
+          grep -q "mis à jour" "$RUNNER_TEMP/second.log"
+          grep -q "rien à créer" "$RUNNER_TEMP/second.log"
+
+      - name: Vérifications (idempotence)
+        run: php tests/panel_check.php "$PANEL"
+
+      - name: Journaux
+        if: failure()
+        run: |
+          cat "$RUNNER_TEMP/wings.log" || true
+          sudo tail -n 60 "$PANEL"/storage/logs/*.log || true
