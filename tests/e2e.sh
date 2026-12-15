@@ -15,7 +15,28 @@ WORK="${WORK:-/srv/egg-test}"
 SERVER="$WORK/server"
 NAME=egg-server
 
-annotate() { echo "::error title=$1::$(tail -n "${3:-60}" "$2" 2> /dev/null | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')"; }
+# Annotation GitHub lisible (limite ~4000 caractères) : sans couleurs ni lignes
+# de progression (\r), on garde la fin du fichier.
+clean_tail() {  # <fichier> <lignes>
+    sudo cat "$1" 2> /dev/null | sed -e 's/\x1b\[[0-9;]*m//g' -e 's/.*\r//' | grep -v '^\s*$' | tail -n "$2" | tail -c 3800
+}
+annotate() { echo "::error title=$1::$(clean_tail "$2" "${3:-60}" | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"; }
+
+annotate_install_failure() {
+    annotate "Installation échouée" "$WORK/install.log" 40
+    local cm="$SERVER/logs/cmake-configure.log"
+    if sudo test -f "$cm"; then
+        sudo grep -n -B2 -A25 "CMake Error" "$cm" > "$WORK/cmake-errors.log" 2> /dev/null || true
+        if [ -s "$WORK/cmake-errors.log" ]; then
+            annotate "CMake Error" "$WORK/cmake-errors.log" 60
+        else
+            annotate "cmake-configure.log" "$cm" 50
+        fi
+    fi
+    grep -E -A6 "FAILED:| error: |fatal error:" "$WORK/install.log" | head -n 60 > "$WORK/compile-errors.log" || true
+    [ -s "$WORK/compile-errors.log" ] && annotate "Erreurs de compilation" "$WORK/compile-errors.log" 60
+    return 0
+}
 
 fail() {
     echo "ÉCHEC : $*"
@@ -83,7 +104,7 @@ docker run --rm --name egg-install \
     -v "$SERVER:/mnt/server" -v "$WORK/install:/mnt/install" \
     --env-file "$WORK/env.list" \
     "$IMAGE" bash /mnt/install/install.sh 2>&1 | tee "$WORK/install.log" \
-    || { annotate "Installation échouée" "$WORK/install.log" 80; exit 1; }
+    || { annotate_install_failure; exit 1; }
 echo "::endgroup::"
 echo "::notice title=Installation::terminée en $(( ($(date +%s) - T0) / 60 )) min"
 sudo test -x "$SERVER/server/bin/worldserver" || { annotate "worldserver absent après installation" "$WORK/install.log" 80; exit 1; }

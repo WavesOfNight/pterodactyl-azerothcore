@@ -69,7 +69,7 @@ sync_core() {
             mv "$AC_SRC" "${AC_SRC}.old"
         fi
         log "Clonage de $CORE_REPO (branche $CORE_BRANCH)..."
-        if ! git clone --depth 1 --branch "$CORE_BRANCH" "$CORE_REPO" "$AC_SRC"; then
+        if ! git clone -q --depth 1 --branch "$CORE_BRANCH" "$CORE_REPO" "$AC_SRC"; then
             err "Impossible de cloner $CORE_REPO (branche $CORE_BRANCH)"
             return 1
         fi
@@ -90,7 +90,7 @@ sync_core() {
     fi
     before=$(git -C "$AC_SRC" rev-parse HEAD 2> /dev/null || echo none)
     log "Recherche de mises à jour du core ($CORE_BRANCH)..."
-    if ! git -C "$AC_SRC" fetch --depth 1 origin "$CORE_BRANCH"; then
+    if ! git -C "$AC_SRC" fetch -q --depth 1 origin "$CORE_BRANCH"; then
         err "git fetch a échoué (réseau ? branche '$CORE_BRANCH' inexistante ?)"
         return 1
     fi
@@ -115,7 +115,7 @@ sync_modules() {
         if [ ! -d "$dir/.git" ]; then
             rm -rf "$dir"
             log "Module $name : clonage de $url${branch:+ (#$branch)}..."
-            if ! git clone --depth 1 ${branch:+--branch "$branch"} "$url" "$dir"; then
+            if ! git clone -q --depth 1 ${branch:+--branch "$branch"} "$url" "$dir"; then
                 err "Impossible de cloner le module $url"
                 return 1
             fi
