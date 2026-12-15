@@ -48,7 +48,7 @@ jobs:
           step "téléchargement" sh -c 'curl -fsSL https://github.com/pterodactyl/panel/releases/latest/download/panel.tar.gz | tar -xz'
           cp .env.example .env
           sed -i -e 's#^APP_URL=.*#APP_URL=http://localhost#' -e 's#^DB_PASSWORD=.*#DB_PASSWORD=secret#' \
-                 -e 's#^QUEUE_CONNECTION=.*#QUEUE_CONNECTION=sync#' -e 's#^HASHIDS_SALT=.*#HASHIDS_SALT=ci-salt-1234567890#' .env
+                 -e 's#^QUEUE_CONNECTION=.*#QUEUE_CONNECTION=sync#' -e 's#^HASHIDS_SALT=.*#HASHIDS_SALT=ci-salt-1234567890#' -e 's#^MAIL_MAILER=.*#MAIL_MAILER=log#' .env
           step "composer install" composer install --no-dev --optimize-autoloader --no-interaction
           step "cle applicative" php artisan key:generate --force
           step "migrations" php artisan migrate --seed --force
