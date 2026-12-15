@@ -1,0 +1,25 @@
+name: CI (lint + egg)
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Syntaxe bash
+        run: for f in scripts/*.sh egg/*.sh docker/entrypoint.sh tests/*.sh; do bash -n "$f"; done
+
+      - name: ShellCheck (erreurs)
+        run: shellcheck -S error -x scripts/*.sh egg/*.sh docker/entrypoint.sh tests/*.sh
+
+      - name: Syntaxe Python
+        run: python3 -m py_compile scripts/create_account.py egg/build_egg.py tests/auth_check.py tests/send_command.py
+
+      - name: Egg JSON valide et à jour
+        run: |
+          python3 -c "import json; e = json.load(open('egg-azerothcore-wotlk.json')); assert e['meta']['version'] == 'PTDL_v2'; print(e['name'], '-', len(e['variables']), 'variables')"
+          python3 egg/build_egg.py --check

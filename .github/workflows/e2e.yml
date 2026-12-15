@@ -1,0 +1,66 @@
+name: Test E2E (installation + démarrage réels)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docker/**"
+      - "scripts/**"
+      - "egg/**"
+      - "tests/**"
+      - "egg-azerothcore-wotlk.json"
+      - ".github/workflows/e2e.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: e2e
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Libérer de l'espace disque
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup
+          docker image prune -af > /dev/null
+          df -h /
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Construire l'image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          load: true
+          tags: azerothcore-egg:test
+          build-args: EGG_VERSION=${{ github.sha }}
+          cache-from: type=gha,scope=e2e
+          cache-to: type=gha,scope=e2e,mode=max
+
+      - name: Dépendances du test
+        run: pip install --quiet docker
+
+      - name: Installation + démarrage comme Wings
+        run: bash tests/e2e.sh
+        env:
+          IMAGE: azerothcore-egg:test
+
+      - name: Récupérer les journaux
+        if: always()
+        run: |
+          mkdir -p artifacts
+          docker logs egg-server > artifacts/console.log 2>&1 || true
+          sudo cp -r /srv/egg-test/server/logs artifacts/server-logs 2> /dev/null || true
+          sudo cp /srv/egg-test/install.log artifacts/ 2> /dev/null || true
+          sudo chmod -R a+rX artifacts
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-logs
+          path: artifacts
