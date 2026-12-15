@@ -35,18 +35,26 @@ jobs:
 
       - name: Installer le panel Pterodactyl (dernière version publiée)
         run: |
+          # chaque commande : sortie dans un journal, annotation GitHub avec la fin du journal en cas d'échec
+          step() {
+            local label="$1"; shift
+            if ! "$@" > "$RUNNER_TEMP/step.log" 2>&1; then
+              echo "::error title=Installation du panel - ${label}::$(tail -n 40 "$RUNNER_TEMP/step.log" | sed -e 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"
+              exit 1
+            fi
+          }
           sudo mkdir -p "$PANEL" && sudo chown "$USER" "$PANEL"
           cd "$PANEL"
-          curl -fsSL https://github.com/pterodactyl/panel/releases/latest/download/panel.tar.gz | tar -xz
+          step "téléchargement" sh -c 'curl -fsSL https://github.com/pterodactyl/panel/releases/latest/download/panel.tar.gz | tar -xz'
           cp .env.example .env
           sed -i -e 's#^APP_URL=.*#APP_URL=http://localhost#' -e 's#^DB_PASSWORD=.*#DB_PASSWORD=secret#' \
                  -e 's#^QUEUE_CONNECTION=.*#QUEUE_CONNECTION=sync#' -e 's#^HASHIDS_SALT=.*#HASHIDS_SALT=ci-salt-1234567890#' .env
-          composer install --no-dev --optimize-autoloader --no-interaction --quiet
-          php artisan key:generate --force
-          php artisan migrate --seed --force > /dev/null
-          php artisan p:user:make --email=admin@example.com --username=admin --name-first=Admin --name-last=CI \
-            --password='Admin1234!' --admin=1
-          echo "::notice title=Panel::Pterodactyl $(grep -oP "'version' => '\K[^']+" config/app.php)"
+          step "composer install" composer install --no-dev --optimize-autoloader --no-interaction
+          step "cle applicative" php artisan key:generate --force
+          step "migrations" php artisan migrate --seed --force
+          step "utilisateur admin" php artisan p:user:make --email=admin@example.com --username=admin --name-first=Admin \
+            --name-last=CI --password='Admin1234!' --admin=1
+          echo "::notice title=Panel::Pterodactyl $(grep -oP "'version' => '\K[^']+" config/app.php || echo '?')"
 
       - name: Faux Wings
         run: nohup python3 tests/fake_wings.py 8080 > "$RUNNER_TEMP/wings.log" 2>&1 &
