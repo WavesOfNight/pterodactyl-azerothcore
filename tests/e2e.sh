@@ -46,6 +46,26 @@ annotate_install_failure() {
     return 0
 }
 
+# Plantage : backtrace du premier core dump avec gdb (dans l'image, mêmes bibliothèques)
+backtrace() {
+    local core
+    core=$(sudo sh -c "ls -tr '$SERVER'/core.* 2> /dev/null | head -n 1")
+    [ -n "$core" ] || return 0
+    echo "Core dump : $core"
+    docker run --rm --user root --entrypoint bash -v "$SERVER:/home/container" "$IMAGE" -c "
+        apt-get update -qq > /dev/null && apt-get install -y -qq --no-install-recommends gdb > /dev/null 2>&1
+        gdb -q -batch -iex 'set solib-search-path /home/container/server/lib' \
+            -ex 'bt 40' /home/container/server/bin/worldserver '/home/container/$(basename "$core")'
+        echo '----- threads -----'
+        gdb -q -batch -iex 'set solib-search-path /home/container/server/lib' \
+            -ex 'thread apply all bt 6' /home/container/server/bin/worldserver '/home/container/$(basename "$core")'
+    " > "$WORK/backtrace.txt" 2>&1 || true
+    grep -E "^#|signal|Program terminated" "$WORK/backtrace.txt" | head -n 45 > "$WORK/bt-main.txt" || true
+    annotate "Backtrace du plantage" "$WORK/bt-main.txt" 45
+    sed -n '/----- threads -----/,$p' "$WORK/backtrace.txt" | grep -E "^Thread|^#" | head -n 80 > "$WORK/bt-threads.txt" || true
+    annotate "Backtrace - tous les threads" "$WORK/bt-threads.txt" 80
+}
+
 fail() {
     echo "ÉCHEC : $*"
     docker logs "$NAME" > "$WORK/console.log" 2>&1 || true
@@ -55,6 +75,7 @@ fail() {
     annotate "E2E - $*" "$WORK/console.log" 70
     grep -E -i "erreur|error|fatal|failed|échec|warn" "$WORK/console.log" | head -n 40 > "$WORK/console-errors.log" || true
     annotate "Console - erreurs et avertissements" "$WORK/console-errors.log" 40
+    backtrace
     for f in Server.log Errors.log DBErrors.log mysql-error.log authserver-console.log cmake-configure.log; do
         [ -f "$SERVER/logs/$f" ] && sudo cp "$SERVER/logs/$f" "$WORK/$f" && sudo chmod a+r "$WORK/$f" && annotate "$f" "$WORK/$f" 40
     done
@@ -91,6 +112,8 @@ docker rm -f "$NAME" > /dev/null 2>&1 || true
 sudo rm -rf "$WORK"
 sudo mkdir -p "$SERVER" "$WORK/install"
 sudo chown -R "$(id -u):$(id -g)" "$WORK"
+# Core dumps écrits dans le dossier du serveur (chemin vu depuis le conteneur)
+echo "/home/container/core.%e.%p" | sudo tee /proc/sys/kernel/core_pattern > /dev/null
 python3 - "$EGG" "$WORK" << 'PY'
 import json, os, sys
 egg = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -102,7 +125,12 @@ env.update({
     "ADMIN_USERNAME": "admin", "ADMIN_PASSWORD": "Test1234",
     "REALM_ADDRESS": "127.0.0.1", "REALM_NAME": "CI Realm",
     "SERVER_MEMORY": "12288", "SERVER_IP": "0.0.0.0", "SERVER_PORT": "3724", "TZ": "UTC",
+    "AC_NO_STRIP": "1", "AC_CORE_DUMPS": "1",
 })
+# Variantes de la matrice CI (E2E_USE_JEMALLOC, E2E_EXTRA_CMAKE_FLAGS, ...)
+for k, v in os.environ.items():
+    if k.startswith("E2E_") and k[4:] in env:
+        env[k[4:]] = v
 with open(f"{work}/env.list", "w", encoding="utf-8") as f:
     for k, v in env.items():
         f.write(f"{k}={v}\n")

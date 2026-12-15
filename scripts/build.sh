@@ -259,7 +259,7 @@ compile() {
 
 install_binaries() {
     local strip=() lib
-    [ "$BUILD_TYPE" = "Release" ] && strip=(--strip)
+    [ "$BUILD_TYPE" = "Release" ] && [ "${AC_NO_STRIP:-0}" != "1" ] && strip=(--strip)
     if ! cmake --install "$AC_BUILD" "${strip[@]}" > "$AC_LOGS/cmake-install.log" 2>&1; then
         tail -n 30 "$AC_LOGS/cmake-install.log"
         err "L'installation des binaires a échoué"

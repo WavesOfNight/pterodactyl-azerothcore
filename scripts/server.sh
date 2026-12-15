@@ -792,7 +792,7 @@ main() {
     rm -f "$AC_TMP"/my.* 2> /dev/null
     export TMPDIR="$AC_TMP"
     ulimit -n "$(ulimit -Hn)" 2> /dev/null || true
-    ulimit -c 0 2> /dev/null || true
+    if [ "${AC_CORE_DUMPS:-0}" = "1" ]; then ulimit -c unlimited 2> /dev/null || true; else ulimit -c 0 2> /dev/null || true; fi
 
     compute_tuning
     resolve_db_settings
