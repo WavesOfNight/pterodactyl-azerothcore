@@ -244,7 +244,7 @@ compile() {
     log "Compilation : $jobs job(s) en parallèle ($(detect_cpus) vCPU, $(detect_memory_mb) Mo de RAM détectés)"
     log "Comptez 15 à 60 minutes selon le CPU alloué (seuls les fichiers modifiés seront recompilés ensuite)."
     t0=$(date +%s)
-    export NINJA_STATUS="[%3p %f/%t] "
+    export NINJA_STATUS="[%p %f/%t] "
     if ! cmake --build "$AC_BUILD" -j "$jobs" 2>&1 | ninja_filter; then
         if [ "$jobs" -gt 1 ]; then
             warn "Échec de la compilation : nouvel essai avec 1 seul job (manque de RAM probable)..."
