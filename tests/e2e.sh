@@ -18,9 +18,17 @@ NAME=egg-server
 # Annotation GitHub lisible (limite ~4000 caractères) : sans couleurs ni lignes
 # de progression (\r), on garde la fin du fichier.
 clean_tail() {  # <fichier> <lignes>
-    sudo cat "$1" 2> /dev/null | sed -e 's/\x1b\[[0-9;]*m//g' -e 's/.*\r//' | grep -v '^\s*$' | tail -n "$2" | tail -c 3800
+    sudo cat "$1" 2> /dev/null | sed -e 's/\x1b\[[0-9;?]*[A-Za-z]//g' -e 's/\r$//' -e 's/.*\r//' \
+        | grep -v '^\s*$' | tail -n "$2" | tail -c 3800
 }
-annotate() { echo "::error title=$1::$(clean_tail "$2" "${3:-60}" | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"; }
+annotate() {  # <titre> <fichier> [lignes]
+    local title msg
+    # Les propriétés d'une commande GitHub doivent échapper % : , \r \n
+    title=$(printf '%s' "$1" | sed -e 's/%/%25/g' -e 's/:/%3A/g' -e 's/,/%2C/g')
+    msg=$(clean_tail "$2" "${3:-60}" | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')
+    [ -n "$msg" ] && echo "::error title=${title}::${msg}"
+    return 0
+}
 
 annotate_install_failure() {
     annotate "Installation échouée" "$WORK/install.log" 40
@@ -41,7 +49,12 @@ annotate_install_failure() {
 fail() {
     echo "ÉCHEC : $*"
     docker logs "$NAME" > "$WORK/console.log" 2>&1 || true
-    annotate "E2E : $*" "$WORK/console.log" 80
+    docker inspect -f 'ExitCode={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}} Error={{.State.Error}} FinishedAt={{.State.FinishedAt}}' \
+        "$NAME" > "$WORK/state.txt" 2>&1 || true
+    annotate "État du conteneur" "$WORK/state.txt" 5
+    annotate "E2E - $*" "$WORK/console.log" 70
+    grep -E -i "erreur|error|fatal|failed|échec|warn" "$WORK/console.log" | head -n 40 > "$WORK/console-errors.log" || true
+    annotate "Console - erreurs et avertissements" "$WORK/console-errors.log" 40
     for f in Server.log Errors.log DBErrors.log mysql-error.log authserver-console.log cmake-configure.log; do
         [ -f "$SERVER/logs/$f" ] && sudo cp "$SERVER/logs/$f" "$WORK/$f" && sudo chmod a+r "$WORK/$f" && annotate "$f" "$WORK/$f" 40
     done

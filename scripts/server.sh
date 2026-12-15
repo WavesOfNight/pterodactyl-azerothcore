@@ -493,6 +493,7 @@ UPDATE realmlist SET name = '$name', address = '$addr', localAddress = '$laddr',
         log "Royaume « ${REALM_NAME:0:32} » -> $REALM_ADDR:$WORLD_PORT"
     else
         warn "Mise à jour de la table realmlist impossible : $(head -c 200 "$AC_TMP/realm.err")"
+        return 1
     fi
 }
 
@@ -619,14 +620,17 @@ start_auth_supervisor() {
         }
         trap auth_sup_stop TERM INT
 
-        WAITED=0
-        until db_table_exists "$AUTH_INFO" uptime && db_table_exists "$AUTH_INFO" realmlist; do
-            [ "$WAITED" = "0" ] && log "[authserver] en attente de la création de la base auth par le worldserver..."
-            WAITED=1
-            sleep 3 & wait $!
-        done
-        [ "$WAITED" = "1" ] && { sleep 5 & wait $!; }
-        update_realmlist
+        # Le worldserver crée / peuple / met à jour TOUTES les bases (auth comprise).
+        # L'authserver ne démarre qu'une fois ce travail terminé (port monde ouvert) :
+        # sinon il lirait une base auth incomplète (ex. colonne pas encore ajoutée)
+        # et on risquerait d'écrire dans realmlist pendant son import.
+        if ! port_listening "$WORLD_PORT"; then
+            log "[authserver] démarrage dès que le worldserver aura préparé les bases de données..."
+            until port_listening "$WORLD_PORT"; do
+                sleep 3 & wait $!
+            done
+        fi
+        [ "${REALM_UPDATED:-0}" = "1" ] || update_realmlist
 
         BACKOFF=5
         : > "$AC_LOGS/authserver-console.log"
@@ -827,6 +831,10 @@ main() {
     section "Configuration"
     apply_configuration
     resolve_realm_address
+    REALM_UPDATED=0
+    if [ -f "$AC_STATE/db_ready" ] && db_table_exists "$AUTH_INFO" realmlist; then
+        update_realmlist && REALM_UPDATED=1
+    fi
     log "Configuration injectée dans server/etc/authserver.conf et worldserver.conf"
     if is_true "$USE_JEMALLOC"; then
         if [ -n "$JEMALLOC_LIB" ]; then log "Allocateur mémoire : jemalloc ($JEMALLOC_LIB)"; else warn "jemalloc introuvable : allocateur système"; fi
