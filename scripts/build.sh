@@ -171,6 +171,13 @@ sync_modules() {
     return 0
 }
 
+# SQL des modules pas encore adapté au schéma actuel du core (ex. raceMask/classMask) : conversion
+apply_module_compat() {
+    [ -d "$AC_SRC/modules" ] || return 0
+    python3 "$(dirname "$(readlink -f "$0")")/module_compat.py" "$AC_SRC" "$AC_SRC/modules" \
+        || warn "Vérification de compatibilité du SQL des modules impossible (import non modifié)"
+}
+
 # ----------------------------------------------------------------------------
 build_cmake_args() {
     local cflags="" extra=()
@@ -327,6 +334,7 @@ main() {
     ensure_build_tools || return 1
     sync_core || return 2
     sync_modules || return 2
+    apply_module_compat
     build_cmake_args
 
     local hash

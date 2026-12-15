@@ -17,7 +17,7 @@ jobs:
         run: shellcheck -S error -x scripts/*.sh egg/*.sh docker/entrypoint.sh tests/*.sh tools/*.sh
 
       - name: Syntaxe Python
-        run: python3 -m py_compile scripts/create_account.py egg/build_egg.py tests/auth_check.py tests/send_command.py tests/fake_wings.py
+        run: python3 -m py_compile scripts/create_account.py scripts/module_compat.py egg/build_egg.py tests/auth_check.py tests/send_command.py tests/fake_wings.py
 
       - name: Syntaxe PHP (script du panel)
         run: |

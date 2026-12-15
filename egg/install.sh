@@ -40,7 +40,7 @@ if [ -d "$EGG_IMAGE_DIR/scripts" ]; then
     cp -f "$EGG_IMAGE_DIR/start.sh" start.sh
 else
     command -v curl > /dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq curl ca-certificates > /dev/null; }
-    for f in common.sh build.sh server.sh create_account.py; do
+    for f in common.sh build.sh server.sh create_account.py module_compat.py; do
         curl -fsSL "$EGG_RAW/scripts/$f" -o "scripts/$f" || { echo "ERREUR : téléchargement de scripts/$f impossible"; exit 1; }
     done
     curl -fsSL "$EGG_RAW/egg/start.sh" -o start.sh || { echo "ERREUR : téléchargement de start.sh impossible"; exit 1; }
