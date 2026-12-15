@@ -218,8 +218,10 @@ egg/         install.sh (script d'installation de l'egg), start.sh, build_egg.py
 tests/       test E2E : simule Wings, connexion SRP6 réelle, arrêt propre
 ```
 - `python3 egg/build_egg.py` régénère `egg-azerothcore-wotlk.json`.
-- L'image `ghcr.io/wavesofnight/pterodactyl-azerothcore:ubuntu-24.04` est construite par GitHub Actions (amd64 + arm64).
-  Après le premier build : GitHub → *Packages* → le paquet → *Package settings* → **Change visibility → Public**.
+- L'image `ghcr.io/wavesofnight/pterodactyl-azerothcore:ubuntu-24.04` est construite par GitHub Actions (amd64 + arm64)
+  à chaque modification et chaque lundi (correctifs de sécurité). Elle est publique : aucun identifiant n'est nécessaire.
+- Le test E2E reproduit Wings (conteneur d'installation root, conteneur de jeu UID 988 en lecture seule), compile le
+  core, importe les bases, se connecte avec un vrai client SRP6, arrête proprement puis redémarre sans réimport.
 
 Licence MIT. AzerothCore est sous licence GPL-2.0 ; World of Warcraft est une marque de Blizzard Entertainment.
 Ce projet n'est affilié ni à Blizzard ni à AzerothCore.
